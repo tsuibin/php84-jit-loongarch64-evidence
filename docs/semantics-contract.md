@@ -1,0 +1,66 @@
+# Zend IR semantics contract — LoongArch64 vs x86/aarch64
+
+观测对象：php-src PHP-8.4 `ir_x86.dasc` / `ir_aarch64.dasc` 与移植 `ir_loongarch64.dasc`
+中对应发射函数。依据为源码静态核对 + 已归档探针实测（ir-probes/results.txt）。
+
+## 表示不变式（总纲）
+- x86：宽度化，寄存器只保证低 N 位有效；EFLAGS 承载比较/溢出。
+- aarch64：w 寄存器写零扩展；ccmp/cset 承载比较。
+- LoongArch：IR_I32 = 符号扩展到 64 位；IR_U32 = 零扩展到 64 位；
+  64 位 slt/sltu 比较已归一化的值；无整数标志、无比较立即数。
+
+## 逐 op 契约（已判定项）
+
+### IR_ADD / IR_SUB / IR_MUL（size==4）
+- 输入前提：操作数遵守 I32/U32 不变式；op2 可为常量（RA 物化）。
+- 输出保证：I32 符号扩展、U32 零扩展。
+- 归一化责任：发射点（ASM_{ADD,SUB,MUL}_REG）。
+- x86：add/sub/mul Rd/Rw，硬件零扩展。
+- aarch64：add/sub/mul W 寄存器，零扩展。
+- LA：`.w` 天然符号扩展；I32 直接保留，U32 追加 `bstrpick.d rd,rd,31,0`。
+- 判定：PASS（前提：消费者守不变式）。
+
+### IR_EQ/IR_NE/IR_LT/IR_LE/IR_GE/IR_GT（带常量）
+- 输入前提：op2 可为常量；LA 无比较立即数，必须先物化到寄存器。
+- 输出保证：布尔 0/1。
+- 归一化责任：RA 物化（LA 缺失：ir_loongarch64.dasc:676-693 仅符号常量或
+  `!aarch64_may_encode_imm12(val)` 时分配 tmp_regs[2]）。
+- x86：RA 无条件物化常量，cmp 同宽。
+- aarch64：cmp W, #imm（硬件支持）。
+- LA：ir_emit_cmp_int（3226）无 `op2_reg==IR_REG_NONE` 分支，直接用 `Rr(op2_reg)`；
+  ir_emit_cmp_int_common（3137）val!=0 分支无条件 slt。
+- 判定：FAIL（源码缺口）。可达性：probe_cmp_const*.php 在 PHP 层未复现错值，标 FAIL-latent，
+  需 L1 手写 IR 才能验证。
+
+### IR_ADD_OV/IR_SUB_OV/IR_OVERFLOW（U32）
+- 输入前提：I32/U32 均可。输出保证：溢出布尔。归一化责任：发射点。
+- x86：seto（有符号）/ setc（无符号）。aarch64：按符号性分流。
+- LA：ADD_OV/SUB_OV 用 `((a^r)&(b^r))<0` 位63符号判定；U32 零扩展时位63恒0 → 恒判无溢出。
+- 判定：FAIL（无符号路径缺失），FAIL-latent。
+
+### IR_NOT/IR_NEG/IR_ABS/IR_CTPOP/IR_CTLZ/IR_CTTZ/IR_BSWAP（size==4）
+- 输入前提：I32/U32。输出保证：按符号性归一化的 32 位结果。归一化责任：发射点。
+- x86：按宽度选寄存器，硬件零扩展。aarch64：按宽度掩码。
+- LA：ir_emit_op_int（2915）对 NOT/NEG/ABS/CTLZ/CTTZ/BSWAP 全用 64 位形式；
+  ir_emit_ctpop（2975）为 64 位 SWAR，末尾仅 `andi 0x3f`。
+- 判定：FAIL。CTPOP 已用 64 位回绕算法模拟复现：I32 -1 → 0（应 32），I16/I8 -1 同理；
+  U32/I64 正确。可达性：zend_jit_ir.c 中 CTPOP 计数 0，FAIL-latent。
+
+### IR_SHL/IR_SHR/IR_SAR/IR_ROL/IR_ROR（size==4）
+- 输入前提：移位量按 C 语义；LA 的 .w 取低5位、.d 取低6位。
+- 输出保证：I32 符号扩展、U32 零扩展；U32 禁用 SAR。归一化责任：发射点。
+- x86：CL/立即数，硬件截断。aarch64：width-typed。
+- LA：ASM_*_IMM 已按符号性分派；U32 SAR 有 IR_ASSERT(0)。
+- 判定：PASS；probe_shift.php 边界 31/32/63 on/off 一致。
+
+### IR_MIN/IR_MAX（整数）
+- LA：ir_emit_min_max_int（2386）slt/sltu + 掩码，按 IR_IS_TYPE_SIGNED 分流。判定：PASS。
+
+### 窄加载 IR_LOAD（size 1/2/4）
+- x86：movsx/movzx；aarch64：ldrb/ldrh/ldrsw；LA：ld.b/h/w 与 ld.bu/hu/wu 成对（1522-1538）。
+- 判定：PASS（上一轮已修）。
+
+## 未判定项（G1 未通过）
+ir.h 共 117 个 op（opcov.py 枚举），已判定 8 组，其余 109 个为 TODO。
+按门禁 G1"每个 op 都有 PASS/FAIL/DEAD 判定"，本轮判定：BLOCKED。
+骨架见 docs/semantics-skeleton.md。
