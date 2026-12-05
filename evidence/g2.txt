@@ -1,0 +1,24 @@
+G2 假设表（观测对象：bitvariants/v1.php 的 tracing 执行；JIT off 基准 121239200）
+H1 栈帧>2048 触发 addi.d 回退踩 INT_TMP：
+   实验：IR dump(v1) 中无用户级 >2047 常量，只有地址常量走 load_imm_int；
+        gdb 读 trace1 stack_map_size=17；阈值实验 max_exit=4(正确)/6(错误) 时
+        IR 结构未变。结论：未证实，倾向排除。
+H2 访存 offset>2047 触发 ldx 回退、index/base 同落 INT_TMP：
+   实验：IR dump 中 ld/st 无大 offset，stack_map_size=17。结论：排除。
+H3 IR_RA 把变量分到与 helper 调用约定冲突的寄存器：
+   实验：IR_AFTER_REGS dump 显示 r4-r7 正常分配，helper 前缀一致；
+        max_exit 阈值变化不改变 RA 结果却改变输出。结论：排除。
+H4 op_array 布局变化导致按错误偏移读取：
+   实验：v1 与 probe（末尾加一次 bitwork 调用）IR dump 结构相同，仅地址不同；
+        8 个布局变体当前全部错（9966），早期"加一行就对"未复现。结论：未证实。
+H5 trace 退出计数器与 exit stub / link 状态不匹配（旧线遗留）：
+   实验：max_exit_counters 4→正确、5→正确、6→错误、8/32/512→错误；
+        max_root_traces 1→正确、2+→错误；mid_side_traces 0..10 均错误；
+        jit_debug TRACE 事件：正确时 TRACE1 stop(loop) 未编译；错误时
+        TRACE1 compiled → TRACE2 side compiled → TRACE3 compiled "stop (link to 1)"。
+        结论：强支持。错误发生在第二个 root trace 编译并 link 到 root1 之后。
+
+G2 结论：根因未落到具体文件:行号。候选路径 zend_jit_ir.c:17297
+zend_jit_trace_link_to_root（"link to 1" 发射 IJMP 到 root code_start+prologue_size）
+与 zend_jit_trace.c:8235 zend_jit_link_side_trace，但尚未证明；
+按门禁纪律，G2 未通过，不进入阶段 3，仓库保持阶段 0 起点状态，等人工决策。
