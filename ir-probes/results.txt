@@ -1,0 +1,11 @@
+PASS probe_abs.php 3d23aa556f7f73a3103bb71902c4c074
+FAIL probe_arraymap.php ON=timeout: the monitored command dumped core OFF=done
+FAIL probe_bit.php ON=r=9966 OFF=r=121239200
+PASS probe_cmp_const.php 4ad36aa4e8c861d9b72bd77d2f31ce7f
+PASS probe_cmp_const_big.php bdb740cd7867bacb96576a67cddf7c14
+PASS probe_ctpop.php unreachable-from-PHP
+PASS probe_fcmp_nan.php d52a4b399fbbd2d5fbc5d865c2751839
+PASS probe_neg.php 05ec6ce8171c6788d1a22cf0e72f7087
+PASS probe_not.php 8c9494fa4f503feae49461a6f01a82c0
+FAIL probe_ovf.php ON=3.0414093201713376e+64 OFF=6.0828186403426505e+66
+PASS probe_shift.php be1f2603a8f32c73357941687a95adfd
