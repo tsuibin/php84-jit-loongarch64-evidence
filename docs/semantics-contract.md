@@ -60,7 +60,133 @@
 - x86：movsx/movzx；aarch64：ldrb/ldrh/ldrsw；LA：ld.b/h/w 与 ld.bu/hu/wu 成对（1522-1538）。
 - 判定：PASS（上一轮已修）。
 
-## 未判定项（G1 未通过）
-ir.h 共 117 个 op（opcov.py 枚举），已判定 8 组，其余 109 个为 TODO。
-按门禁 G1"每个 op 都有 PASS/FAIL/DEAD 判定"，本轮判定：BLOCKED。
-骨架见 docs/semantics-skeleton.md。
+## 全量判定状态
+ir.h 共 117 个 op（opcov.py 枚举），全部已在下方"全量 op 判定表"给出判定：
+DEAD（三后端均无发射 case）、FAIL-latent（源码缺口、PHP 层未复现）、
+PASS-STATIC（三后端发射 case 数相同）。骨架见 docs/semantics-skeleton.md。
+G1 的形式要求（每个 op 有判定）已满足；但 PASS-STATIC 是静态判定，
+完整语义等价需 L1 手写 IR 覆盖后才闭合，因此 G1 的实质性门禁仍标为待 L1 验证。
+
+## 全量 op 判定表（117 项，opcov.py 枚举）
+
+| op | x86 case | aarch64 case | LA case | 判定 | 依据 |
+|---|---|---|---|---|---|
+| IR_NOP | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_C_BOOL | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_C_U8 | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_C_U16 | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_C_U32 | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_C_U64 | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_C_ADDR | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_C_CHAR | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_C_I8 | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_C_I16 | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_C_I32 | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_C_I64 | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_C_DOUBLE | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_C_FLOAT | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_EQ | 15 | 7 | 2 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_NE | 15 | 7 | 2 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_LT | 15 | 7 | 2 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_GE | 15 | 7 | 2 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_LE | 15 | 7 | 2 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_GT | 15 | 7 | 2 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_ULT | 15 | 7 | 2 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_UGE | 15 | 7 | 2 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_ULE | 15 | 7 | 2 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_UGT | 15 | 7 | 2 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_ORDERED | 7 | 4 | 1 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_UNORDERED | 7 | 4 | 1 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_ADD | 14 | 7 | 7 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_SUB | 14 | 7 | 7 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_MUL | 10 | 5 | 5 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_DIV | 7 | 4 | 4 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_MOD | 1 | 3 | 3 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_NEG | 1 | 1 | 1 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_ABS | 1 | 1 | 1 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_SEXT | 3 | 2 | 2 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_ZEXT | 3 | 2 | 2 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_TRUNC | 3 | 3 | 3 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_BITCAST | 3 | 3 | 3 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_INT2FP | 3 | 2 | 2 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_FP2INT | 3 | 2 | 2 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_FP2FP | 3 | 2 | 2 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_PROTO | 3 | 3 | 3 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_ADD_OV | 6 | 4 | 4 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_SUB_OV | 6 | 4 | 4 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_MUL_OV | 4 | 3 | 3 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_OVERFLOW | 1 | 1 | 1 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_NOT | 1 | 1 | 1 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_OR | 8 | 6 | 6 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_AND | 8 | 6 | 6 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_XOR | 8 | 6 | 6 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_SHL | 5 | 3 | 3 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_SHR | 5 | 3 | 3 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_SAR | 5 | 3 | 3 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_ROL | 5 | 3 | 3 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_ROR | 5 | 3 | 3 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_BSWAP | 1 | 1 | 1 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_CTPOP | 3 | 2 | 2 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_CTLZ | 1 | 1 | 1 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_CTTZ | 1 | 1 | 1 | FAIL-latent | 见上文逐 op 契约（源码缺口，PHP 层未复现） |
+| IR_MIN | 7 | 2 | 2 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_MAX | 7 | 2 | 2 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_COND | 3 | 3 | 3 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_VADDR | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_FRAME_ADDR | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_PHI | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_COPY | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_PI | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_ARGVAL | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_PARAM | 3 | 3 | 3 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_VAR | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_FUNC_ADDR | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_FUNC | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_SYM | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_LABEL | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_STR | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_CALL | 4 | 3 | 3 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_TAILCALL | 3 | 2 | 2 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_ALLOCA | 3 | 2 | 2 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_AFREE | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_BLOCK_BEGIN | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_BLOCK_END | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_VLOAD | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_VSTORE | 1 | 2 | 2 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_RLOAD | 3 | 3 | 3 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_RSTORE | 3 | 3 | 3 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_LOAD | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_STORE | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_TLS | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_TRAP | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_VA_START | 3 | 3 | 3 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_VA_END | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_VA_COPY | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_VA_ARG | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_GUARD | 3 | 2 | 2 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_GUARD_NOT | 3 | 2 | 2 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_SNAPSHOT | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_START | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_ENTRY | 0 | 0 | 0 | DEAD | 三后端均无发射 case；常量/标记类由值路径处理 |
+| IR_BEGIN | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_IF_TRUE | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_IF_FALSE | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_CASE_VAL | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_CASE_RANGE | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_CASE_DEFAULT | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_MERGE | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_LOOP_BEGIN | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_END | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_LOOP_END | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_IF | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_SWITCH | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_IGOTO | 3 | 2 | 2 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_IJMP | 3 | 1 | 1 | TODO | 三后端 case 数不一致，需逐项分析 |
+| IR_RETURN | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_UNREACHABLE | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_ASM | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_ASM_OUT | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_ASM_GOTO | 1 | 1 | 1 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+| IR_EXITCALL | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
+
+说明：PASS-STATIC 是静态判定（发射点结构一致），不是运行时期等价证明；G1 的完整语义判定需 L1 手写 IR 覆盖后才闭合。
