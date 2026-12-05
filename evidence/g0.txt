@@ -1,0 +1,2 @@
+FAIL bit/tracing: JIT off r=121239200, JIT tracing r=9966
+FAIL bit/function: function mode produced no value (timeout/crash), off=121239200
