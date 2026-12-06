@@ -1,0 +1,32 @@
+fixture                  behavior     IR       trace/ref  lines/ref    stage
+bitvariants_v1           behav-ok     IR-DIFF  0/4        1/327        STAGE?
+bitvariants_v8           behav-ok     IR-DIFF  0/4        1/347        STAGE?
+bitvariants_probe        behav-ok     IR-DIFF  3/4        247/327      after folding
+tools_repro-bit          BEHAV-FAIL   IR-DIFF  3/4        247/327      after folding
+    off=bit ok r=121239200
+    on =bit ok r=9966
+ir-probes_min_bit_1      BEHAV-FAIL   IR-DIFF  3/4        239/319      after folding
+    off=r=12800
+    on =r=0
+ir-probes_min_bit_4      BEHAV-FAIL   IR-DIFF  3/4        236/316      after folding
+    off=r=200000
+    on =r=64
+ir-probes_min_bit_5      BEHAV-FAIL   IR-DIFF  1/1        69/67        after folding
+    off=r=606196
+    on =r=9966
+ir-probes_min_ovf_1      BEHAV-FAIL   IR-DIFF  3/6        245/434      after folding
+    off=6.0828186403426505e+66
+    on =3.0414093201713376e+64
+ir-probes_min_ovf_2      BEHAV-FAIL   IR-DIFF  3/4        246/326      after folding
+    off=255000
+    on =1366
+./difftest.sh: line 21: 1878691 Segmentation fault      timeout 60 "$PHP" $B -d opcache.jit=tracing -d opcache.jit_buffer_size=128M -d opcache.jit_debug=16777216 "$FIX/$f" > "$OUT/$n.dump" 2>&1
+ir-probes_min_arraymap_2 BEHAV-FAIL   IR-DIFF  2/2        124/308      after folding
+    off=done
+    on =timeout: the monitored command dumped core
+
+判定规则:
+  IR-SAME + BEHAV-FAIL  -> 后端错（范围: 发射函数/RA）
+  IR-DIFF               -> 前端/优化/配置差异，先对齐参数再看行为
+  IR-SAME + behav-ok    -> 该 fixture 后端清白
+逐文件差异见 la-out3/*.diff
