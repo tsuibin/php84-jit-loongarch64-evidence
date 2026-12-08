@@ -190,3 +190,29 @@ G1 的形式要求（每个 op 有判定）已满足；但 PASS-STATIC 是静态
 | IR_EXITCALL | 2 | 2 | 2 | PASS-STATIC | 三后端发射 case 数相同；本轮未发现不一致，语义等价待 L1 验证 |
 
 说明：PASS-STATIC 是静态判定（发射点结构一致），不是运行时期等价证明；G1 的完整语义判定需 L1 手写 IR 覆盖后才闭合。
+
+## 第二块逐行 diff 结论（2026-12-08）
+
+观测对象：bitvariants_v1 的 bitwork$8 块、min_ovf_1 的 m$3 首块；过滤
+PARAM/RLOAD/RSTORE 后逐行 diff，保留 RETURN/TAILCALL/UNREACHABLE。
+
+命令：见证据仓库 difftest/second-block-diff.txt（原始输出全文）。
+
+原始输出要点（bitwork$8，过滤后 x86 与 LA 各 48 行）：
+- 差异 1：常量编号 c_4/c_5 对调（编号约定，非语义）。
+- 差异 2：LA 多 `int32_t c_17 = 2`（CALL 模式 RETURN 的状态码 2=ZEND_VM_LEAVE）。
+- 差异 3：x86 尾部 `TAILCALL(l_38,d_38); UNREACHABLE(l_39)`；
+  LA 尾部 `STORE(l_32,d_31,d_33); RETURN(l_34,c_17)`。
+- 中间 opcode、类型、操作数顺序逐行一致（ADD/EQ/GUARD/AND/LOAD/STORE/MERGE/END）。
+m$3 首块：差异全部是 SSA 引用与常量编号平移，opcode 序列逐行一致。
+
+exit 形态表：
+| 项 | x86 HYBRID | LA CALL |
+|---|---|---|
+| execute_data | global register | PARAM + RSTORE |
+| 正常尾部分派 | TAILCALL + UNREACHABLE | RETURN + 状态码（本例 2） |
+| 不可达路径 | UNREACHABLE 显式 | 由 RETURN/exit stub 覆盖 |
+| guard 失败 | 对应 side/exit（待逐行确认） | 待逐行确认 |
+
+判定：第二块差异方向一致于 VM 传参/分派形态，未见中间 opcode 级语义差异；
+但多重集差异不等于逐行等价，本结论仅覆盖上述两个块，未覆盖缺失的 trace 块。
